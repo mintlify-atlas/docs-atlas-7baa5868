@@ -1,0 +1,88 @@
+{
+  "projectType": "ai-ml",
+  "projectName": "VINS-Fusion",
+  "projectDescription": "An optimization-based multi-sensor visual-inertial state estimator for accurate self-localization on drones, cars, and AR/VR devices.",
+  "theme": "aspen",
+  "primaryColor": "#1A6FBF",
+  "lightColor": "#3A8FDF",
+  "darkColor": "#0D4A8A",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "prerequisites",
+              "installation"
+            ]
+          },
+          {
+            "group": "Running Examples",
+            "pages": [
+              "examples/euroc",
+              "examples/kitti",
+              "examples/custom-device"
+            ]
+          },
+          {
+            "group": "Configuration",
+            "pages": [
+              "configuration/config-file",
+              "configuration/camera-calibration",
+              "configuration/imu-parameters"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/vio-overview",
+              "concepts/sensor-fusion",
+              "concepts/loop-closure",
+              "concepts/gps-fusion"
+            ]
+          },
+          {
+            "group": "Deployment",
+            "pages": [
+              "deployment/docker",
+              "deployment/ros-topics",
+              "deployment/troubleshooting"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Multiple sensor configurations: mono camera+IMU, stereo cameras+IMU, stereo cameras only",
+    "Online spatial calibration (camera-IMU extrinsic estimation)",
+    "Online temporal calibration (camera-IMU time offset estimation)",
+    "Visual loop closure for drift-free long-term operation",
+    "GPS global fusion for globally consistent trajectory",
+    "Sliding window optimization with Ceres Solver",
+    "Top-ranked open-source stereo algorithm on KITTI Odometry Benchmark",
+    "Docker support for reproducible builds",
+    "Support for pinhole, MEI, and equidistant camera models"
+  ],
+  "publicApiSurface": [
+    "rosrun vins vins_node <config.yaml>",
+    "rosrun loop_fusion loop_fusion_node <config.yaml>",
+    "rosrun global_fusion global_fusion_node",
+    "rosrun vins kitti_odom_test <config.yaml> <dataset_path>",
+    "rosrun vins kitti_gps_test <config.yaml> <dataset_path>",
+    "Estimator::inputIMU(double t, Vector3d linearAcceleration, Vector3d angularVelocity)",
+    "Estimator::inputImage(double t, cv::Mat img, cv::Mat img1)",
+    "Estimator::inputFeature(double t, map featureFrame)",
+    "Estimator::changeSensorType(int use_imu, int use_stereo)",
+    "GlobalOptimization::inputGPS(double t, double lat, double lon, double alt, double posAccuracy)",
+    "GlobalOptimization::inputOdom(double t, Vector3d OdomP, Quaterniond OdomQ)",
+    "ROS topic: /vins_estimator/odometry",
+    "ROS topic: /vins_estimator/path",
+    "ROS topic: /vins_restart",
+    "ROS topic: /vins_imu_switch",
+    "ROS topic: /vins_cam_switch"
+  ]
+}

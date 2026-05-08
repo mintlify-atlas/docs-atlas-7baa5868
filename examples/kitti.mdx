@@ -1,0 +1,138 @@
+---
+title: "VINS-Fusion on KITTI: Odometry and GPS Fusion"
+description: "Run VINS-Fusion on KITTI odometry sequences and KITTI raw data with GPS fusion. Includes exact commands for kitti_odom_test and kitti_gps_test nodes."
+---
+
+VINS-Fusion provides dedicated test nodes for the KITTI benchmark that read image sequences directly from disk rather than from a ROS bag. Two distinct workflows are available: stereo odometry evaluation against the KITTI Odometry Benchmark, and GPS-fused localization using KITTI raw data. As of January 2019, VINS-Fusion ranked first among open-source stereo algorithms on the [KITTI Odometry Benchmark](http://www.cvlibs.net/datasets/kitti/eval_odometry.php).
+
+## KITTI Odometry (stereo, no IMU)
+
+This workflow evaluates pure stereo visual odometry on the KITTI Odometry sequences. No IMU is used. The estimator reads left and right image frames directly from the dataset directory.
+
+<Note>
+  Loop closure is not used when submitting to the KITTI Odometry Benchmark. The published rankings for VINS-Fusion were produced without `loop_fusion_node`.
+</Note>
+
+### Download
+
+Download the [KITTI Odometry dataset](http://www.cvlibs.net/datasets/kitti/eval_odometry.php) and extract it to `YOUR_DATASET_FOLDER`. The directory structure should contain a `sequences/` subdirectory with numbered sequence folders.
+
+### Run sequence 00
+
+VINS-Fusion ships config files for all KITTI Odometry sequences grouped by their camera calibration:
+
+| Config file | Sequences |
+|---|---|
+| `kitti_config00-02.yaml` | 00, 01, 02 |
+| `kitti_config03.yaml` | 03 |
+| `kitti_config04-12.yaml` | 04–12 |
+| `kitti_config13-21.yaml` | 13–21 |
+
+Open two terminals:
+
+```bash
+# Terminal 1 — visualization
+roslaunch vins vins_rviz.launch
+
+# Terminal 2 — odometry test node
+rosrun vins kitti_odom_test \
+  ~/catkin_ws/src/VINS-Fusion/config/kitti_odom/kitti_config00-02.yaml \
+  YOUR_DATASET_FOLDER/sequences/00/
+```
+
+To also run loop fusion alongside odometry evaluation:
+
+```bash
+# Terminal 2 — loop fusion (optional)
+rosrun loop_fusion loop_fusion_node \
+  ~/catkin_ws/src/VINS-Fusion/config/kitti_odom/kitti_config00-02.yaml
+
+# Terminal 3 — odometry test node
+rosrun vins kitti_odom_test \
+  ~/catkin_ws/src/VINS-Fusion/config/kitti_odom/kitti_config00-02.yaml \
+  YOUR_DATASET_FOLDER/sequences/00/
+```
+
+Substitute the appropriate config file and sequence path for other sequences. For example, sequence 05 uses `kitti_config04-12.yaml` and `sequences/05/`.
+
+### Docker
+
+```bash
+# KITTI Odometry — sequence 00
+./run.sh -k \
+  ~/catkin_ws/src/VINS-Fusion/config/kitti_odom/kitti_config00-02.yaml \
+  YOUR_DATASET_FOLDER/sequences/00/
+
+# With loop fusion
+./run.sh -kl \
+  ~/catkin_ws/src/VINS-Fusion/config/kitti_odom/kitti_config00-02.yaml \
+  YOUR_DATASET_FOLDER/sequences/00/
+```
+
+## KITTI GPS Fusion (stereo + GPS)
+
+This workflow uses KITTI raw data, which includes GPS measurements in addition to stereo images. The `global_fusion_node` fuses VIO output with GPS fixes to produce a globally consistent trajectory.
+
+### Download
+
+Download the [KITTI raw dataset](http://www.cvlibs.net/datasets/kitti/raw_data.php) and extract it to `YOUR_DATASET_FOLDER`. The examples below use the [2011_10_03_drive_0027_synced](https://s3.eu-central-1.amazonaws.com/avg-kitti/raw_data/2011_10_03_drive_0027/2011_10_03_drive_0027_sync.zip) recording.
+
+### Run GPS fusion
+
+Three processes must run concurrently: RViz, the VINS GPS test node, and the global fusion node.
+
+```bash
+# Terminal 1 — visualization
+roslaunch vins vins_rviz.launch
+
+# Terminal 2 — GPS test node
+rosrun vins kitti_gps_test \
+  ~/catkin_ws/src/VINS-Fusion/config/kitti_raw/kitti_10_03_config.yaml \
+  YOUR_DATASET_FOLDER/2011_10_03_drive_0027_sync/
+
+# Terminal 3 — global fusion node
+rosrun global_fusion global_fusion_node
+```
+
+<Warning>
+  `global_fusion_node` must be running before or immediately after `kitti_gps_test` starts. If it starts late, early GPS measurements will be missed and the fused path may be inconsistent.
+</Warning>
+
+### Docker
+
+```bash
+./run.sh -kg \
+  ~/catkin_ws/src/VINS-Fusion/config/kitti_raw/kitti_10_03_config.yaml \
+  YOUR_DATASET_FOLDER/2011_10_03_drive_0027_sync/
+```
+
+### RViz visualization
+
+| Color | Source |
+|-------|--------|
+| Green | VIO odometry from `kitti_gps_test` |
+| Blue  | GPS-fused odometry from `global_fusion_node` |
+
+## Car demonstration (vi_car bag)
+
+VINS-Fusion includes a real-world car demonstration recorded with a stereo camera and IMU mounted on a vehicle. Download the [car bag](https://drive.google.com/open?id=10t9H1u8pMGDOI6Q2w2uezEq5Ib-Z8tLz) to `YOUR_DATASET_FOLDER`, then run:
+
+```bash
+# Terminal 1 — visualization
+roslaunch vins vins_rviz.launch
+
+# Terminal 2 — VIO estimator
+rosrun vins vins_node ~/catkin_ws/src/VINS-Fusion/config/vi_car/vi_car.yaml
+
+# Terminal 3 — loop closure (optional)
+rosrun loop_fusion loop_fusion_node ~/catkin_ws/src/VINS-Fusion/config/vi_car/vi_car.yaml
+
+# Terminal 4 — play the bag
+rosbag play YOUR_DATASET_FOLDER/car.bag
+```
+
+The `vi_car.yaml` config uses stereo cameras with IMU (`imu: 1`, `num_of_cam: 2`) and subscribes to `/cam0/image_raw`, `/cam1/image_raw`, and `/imu0`. The color coding is the same as EuRoC: green for VIO odometry, red for loop-closure-corrected odometry.
+
+<Tip>
+  To run VINS-Fusion on your own vehicle hardware, use `vi_car.yaml` as a starting template and see the [custom device setup](/examples/custom-device) guide for how to adapt the config file.
+</Tip>

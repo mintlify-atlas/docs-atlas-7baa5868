@@ -1,0 +1,67 @@
+---
+title: "Sensor Fusion Modes: Stereo, Mono+IMU, and Stereo+IMU"
+description: "How VINS-Fusion fuses monocular, stereo, and IMU data. Covers supported sensor combinations, projection factors, and online spatial and temporal calibration."
+---
+
+VINS-Fusion supports three sensor configurations selectable through the config file. The combination of `imu` and `num_of_cam` fields determines which projection factors are active and how the state vector is parameterized.
+
+## Supported configurations
+
+<Tabs>
+  <Tab title="Stereo + IMU">
+    **`imu: 1`, `num_of_cam: 2`** — Recommended for best accuracy. Uses all three projection factor types and IMU pre-integration.
+
+    ```yaml euroc_stereo_imu_config.yaml
+    imu: 1
+    num_of_cam: 2
+    imu_topic: "/imu0"
+    image0_topic: "/cam0/image_raw"
+    image1_topic: "/cam1/image_raw"
+    ```
+  </Tab>
+  <Tab title="Mono + IMU">
+    **`imu: 1`, `num_of_cam: 1`** — Scale is observable through IMU. Suitable when only one camera is available.
+
+    ```yaml euroc_mono_imu_config.yaml
+    imu: 1
+    num_of_cam: 1
+    imu_topic: "/imu0"
+    image0_topic: "/cam0/image_raw"
+    ```
+  </Tab>
+  <Tab title="Stereo only">
+    **`imu: 0`, `num_of_cam: 2`** — Scale is recovered from stereo baseline. No IMU required, but no gravity direction or bias estimation.
+
+    ```yaml euroc_stereo_config.yaml
+    imu: 0
+    num_of_cam: 2
+    image0_topic: "/cam0/image_raw"
+    image1_topic: "/cam1/image_raw"
+    ```
+  </Tab>
+</Tabs>
+
+## Projection factors
+
+Three Ceres cost functions handle the different geometric relationships between features and cameras:
+
+| Factor | When used |
+|---|---|
+| `projectionTwoFrameOneCamFactor` | Feature observed in two different keyframes by the same camera |
+| `projectionTwoFrameTwoCamFactor` | Feature observed in two different keyframes by different cameras (stereo over time) |
+| `projectionOneFrameTwoCamFactor` | Feature observed simultaneously by both cameras in the same frame (stereo baseline constraint) |
+
+## Online calibration
+
+**Spatial calibration** (`estimate_extrinsic: 1`): The `body_T_cam0` and `body_T_cam1` transforms are refined during estimation. Set to `0` if you have accurate pre-calibrated extrinsics.
+
+**Temporal calibration** (`estimate_td: 1`): Estimates the time offset `td` between camera and IMU clocks online. The relationship is: `image timestamp + td = IMU timestamp`.
+
+## Runtime sensor switching
+
+You can switch sensor modes at runtime without restarting the node by publishing to:
+
+- `/vins_imu_switch` (`std_msgs/Bool`): enable/disable IMU
+- `/vins_cam_switch` (`std_msgs/Bool`): switch between stereo and mono
+
+These call `Estimator::changeSensorType(use_imu, use_stereo)` internally.

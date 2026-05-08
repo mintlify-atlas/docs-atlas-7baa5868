@@ -1,0 +1,76 @@
+---
+title: "VINS-Fusion: Multi-Sensor Visual-Inertial Estimator"
+description: "VINS-Fusion is an optimization-based state estimator for drones, cars, and AR/VR. Supports stereo, mono+IMU, and GPS fusion with drift-free loop closure."
+---
+
+VINS-Fusion is an optimization-based multi-sensor state estimator that achieves accurate self-localization for autonomous applications including drones, ground vehicles, and AR/VR systems. It extends [VINS-Mono](https://github.com/HKUST-Aerial-Robotics/VINS-Mono) with support for multiple visual-inertial sensor configurations and global GPS fusion.
+
+<CardGroup cols={2}>
+  <Card title="Prerequisites" icon="list-check" href="/prerequisites">
+    System requirements, ROS setup, and dependency installation before building
+  </Card>
+  <Card title="Installation" icon="wrench" href="/installation">
+    Clone the repository and build VINS-Fusion with catkin in your ROS workspace
+  </Card>
+  <Card title="EuRoC Example" icon="flask" href="/examples/euroc">
+    Run VINS-Fusion on the EuRoC MAV dataset with mono, stereo, or stereo+IMU
+  </Card>
+  <Card title="KITTI Example" icon="car" href="/examples/kitti">
+    Evaluate on KITTI odometry benchmark and run GPS fusion on raw sequences
+  </Card>
+  <Card title="Configuration" icon="sliders" href="/configuration/config-file">
+    Write a config file for your sensor setup and tune estimation parameters
+  </Card>
+  <Card title="Core Concepts" icon="brain" href="/concepts/vio-overview">
+    Understand the VIO pipeline, sliding-window optimization, and loop closure
+  </Card>
+</CardGroup>
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Multiple sensor modes" icon="camera">
+    Supports monocular camera + IMU, stereo cameras + IMU, and stereo-only configurations from a single codebase
+  </Card>
+  <Card title="Online calibration" icon="crosshairs">
+    Estimates camera-IMU spatial and temporal offsets online — no perfect pre-calibration required
+  </Card>
+  <Card title="Visual loop closure" icon="rotate">
+    DBoW2-based loop detection corrects drift over long trajectories using a persistent pose graph
+  </Card>
+  <Card title="GPS global fusion" icon="globe">
+    Fuses VIO odometry with GPS measurements for globally consistent position estimates
+  </Card>
+</CardGroup>
+
+## Quick start
+
+<Steps>
+  <Step title="Install prerequisites">
+    Install Ubuntu 16.04 or 18.04, ROS Kinetic or Melodic, and the Ceres Solver. See [Prerequisites](/prerequisites) for full instructions.
+  </Step>
+  <Step title="Build VINS-Fusion">
+    Clone the repository into your catkin workspace and build:
+    ```bash
+    cd ~/catkin_ws/src
+    git clone https://github.com/HKUST-Aerial-Robotics/VINS-Fusion.git
+    cd ../ && catkin_make
+    source ~/catkin_ws/devel/setup.bash
+    ```
+  </Step>
+  <Step title="Run on EuRoC data">
+    Download the EuRoC MAV dataset and launch the estimator:
+    ```bash
+    roslaunch vins vins_rviz.launch
+    rosrun vins vins_node ~/catkin_ws/src/VINS-Fusion/config/euroc/euroc_stereo_imu_config.yaml
+    rosbag play MH_01_easy.bag
+    ```
+  </Step>
+  <Step title="Run on your own device">
+    Write a config file for your cameras and IMU — see [Custom Device Setup](/examples/custom-device) for guidance on calibration and parameter tuning.
+  </Step>
+</Steps>
+
+<Note>
+  VINS-Fusion is a research system. Hardware quality significantly affects accuracy. For best results, use global shutter cameras with hardware-synchronized IMU.
+</Note>

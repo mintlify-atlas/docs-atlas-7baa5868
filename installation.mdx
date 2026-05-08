@@ -1,0 +1,128 @@
+---
+title: "Build VINS-Fusion in a ROS catkin Workspace"
+description: "Step-by-step guide to cloning VINS-Fusion into a ROS catkin workspace and building all packages: vins_estimator, loop_fusion, global_fusion, and camera_models."
+---
+
+VINS-Fusion is distributed as a set of ROS packages built with catkin, the standard ROS build system. You clone the repository into the `src/` directory of a catkin workspace and run `catkin_make` from the workspace root. All four packages — the main estimator, loop closure, GPS fusion, and camera calibration — are built in a single pass.
+
+## Packages built
+
+<CardGroup cols={2}>
+  <Card title="vins_estimator" icon="microchip">
+    The main VIO node. Runs the sliding-window nonlinear optimizer and publishes odometry. This is the only required package.
+  </Card>
+  <Card title="loop_fusion" icon="rotate">
+    Optional loop closure node. Uses DBoW2 to detect previously visited places and correct accumulated drift in the pose graph.
+  </Card>
+  <Card title="global_fusion" icon="globe">
+    Optional GPS fusion node. Fuses VIO odometry with GPS measurements to produce a globally consistent position estimate.
+  </Card>
+  <Card title="camera_models" icon="camera">
+    Camera calibration tool. Supports pinhole, mei (fisheye), and equidistant models. Use this to calibrate your cameras before running the estimator on your own device.
+  </Card>
+</CardGroup>
+
+## Build instructions
+
+<Steps>
+  <Step title="Create a catkin workspace">
+    If you already have a catkin workspace you want to use, skip to the next step.
+
+    ```bash
+    mkdir -p ~/catkin_ws/src
+    cd ~/catkin_ws
+    catkin_make
+    source ~/catkin_ws/devel/setup.bash
+    ```
+  </Step>
+
+  <Step title="Clone VINS-Fusion into the workspace">
+    ```bash
+    cd ~/catkin_ws/src
+    git clone https://github.com/HKUST-Aerial-Robotics/VINS-Fusion.git
+    ```
+
+    This creates a `VINS-Fusion/` directory inside `src/` containing all four ROS packages.
+  </Step>
+
+  <Step title="Build all packages">
+    Run `catkin_make` from the workspace root, not from inside the package directory:
+
+    ```bash
+    cd ~/catkin_ws
+    catkin_make
+    ```
+
+    catkin resolves inter-package dependencies automatically and compiles `vins_estimator`, `loop_fusion`, `global_fusion`, and `camera_models` in the correct order.
+
+    <Tip>
+      To speed up compilation on multi-core machines, pass a job flag:
+
+      ```bash
+      catkin_make -j$(nproc)
+      ```
+    </Tip>
+  </Step>
+
+  <Step title="Source the workspace">
+    After a successful build, source the workspace overlay so that ROS can find the newly built packages:
+
+    ```bash
+    source ~/catkin_ws/devel/setup.bash
+    ```
+
+    Add this line to your `~/.bashrc` to source the workspace automatically in every new terminal session:
+
+    ```bash
+    echo "source ~/catkin_ws/devel/setup.bash" >> ~/.bashrc
+    ```
+  </Step>
+
+  <Step title="Verify the build">
+    Confirm that the packages are registered with ROS:
+
+    ```bash
+    rospack find vins
+    rospack find loop_fusion
+    rospack find global_fusion
+    rospack find camera_models
+    ```
+
+    Each command should print the absolute path to the corresponding package directory inside your workspace. If a package is not found, the build did not complete successfully.
+  </Step>
+</Steps>
+
+## Common build failures
+
+<Warning>
+  If the build fails and you cannot resolve the error, the README recommends: "try to find another computer with clean system or reinstall Ubuntu and ROS." Dependency conflicts from previously installed library versions are the most common cause of hard-to-diagnose build failures.
+</Warning>
+
+The most frequent causes of build failure are:
+
+- **Wrong Ceres version or missing Ceres** — VINS-Fusion requires Ceres Solver to be installed system-wide before running `catkin_make`. See [Prerequisites](/prerequisites) for installation steps.
+- **ROS environment not sourced** — make sure `/opt/ros/<distro>/setup.bash` is sourced before running `catkin_make`.
+- **Conflicting system OpenCV** — a manually installed OpenCV that conflicts with the ROS-bundled version can cause linker errors. The cleanest solution is to use only the OpenCV that ships with ROS.
+
+<Note>
+  The VINS-Fusion Docker image (`docker/Dockerfile`) is the canonical reference for a known-working build environment. It uses `ros:kinetic-perception` as the base image, installs Ceres 1.12.0 from source, and builds with `catkin_make`. If you encounter environment-specific issues, comparing against the Dockerfile often reveals the missing step.
+</Note>
+
+## Next steps
+
+Once the build succeeds and the workspace is sourced, you are ready to run the estimator.
+
+<CardGroup cols={2}>
+  <Card title="EuRoC example" icon="flask" href="/examples/euroc">
+    Run VINS-Fusion on the EuRoC MAV dataset to verify the installation with known-good data
+  </Card>
+  <Card title="KITTI example" icon="car" href="/examples/kitti">
+    Evaluate stereo odometry on the KITTI benchmark or run GPS fusion on raw sequences
+  </Card>
+  <Card title="Configuration" icon="sliders" href="/configuration/config-file">
+    Write a config file for your own cameras and IMU
+  </Card>
+  <Card title="Camera calibration" icon="camera" href="/examples/custom-device">
+    Use the bundled camera_models tool to calibrate your sensor setup
+  </Card>
+</CardGroup>
